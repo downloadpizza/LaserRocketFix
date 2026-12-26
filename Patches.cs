@@ -24,20 +24,24 @@ internal class Patch
             Aircraft selfAircraft = Traverse.Create(__instance).Field<Aircraft>("aircraft").Value;
             while (i < targets.Count)
             {
+                Unit unit = targets[i];
+                if (unit != null && !unit.disabled)
+                {
+                    if (!salvoStation.WeaponInfo.laserGuided || (selfAircraft.NetworkHQ != null && selfAircraft.NetworkHQ.IsTargetLased(unit)))
+                    {
+                        salvoStation.LaunchMount(selfAircraft, targets[i], default(GlobalPosition));
+                    }
+                }
+                i++;
+                await UniTask.Delay((int)(salvoInterval * 1000f));
                 if (cancel.IsCancellationRequested)
                 {
                     return;
                 }
-                Unit unit = targets[i];
-                if (unit != null && !unit.disabled)
+                if (selfAircraft.disabled)
                 {
-                    if (!(salvoStation.WeaponInfo.laserGuided && (selfAircraft?.NetworkHQ == null || !selfAircraft.NetworkHQ.IsTargetLased(unit))))
-                    {
-                        salvoStation.LaunchMount(selfAircraft, targets[i], default(GlobalPosition));
-                        await UniTask.Delay((int)(salvoInterval * 1000f));
-                    }
+                    break;
                 }
-                i++;
             }
             salvoStation.SalvoInProgress = false;
         }
